@@ -1,9 +1,9 @@
 {
   "name": "transcribe",
-  "description": "Transcribe audio o video a texto con separación de hablantes (ElevenLabs Scribe v2, alternativa local con mlx_whisper).",
+  "description": "Transcribe audio o video a texto con separación de hablantes (local con mlx_whisper por defecto, Parakeet Ultra opcional, ElevenLabs Scribe v2 con llave).",
   "author": {
     "name": "Daniel Ramírez"
   },
   "license": "MIT",
-  "version": "1.0.1"
+  "version": "1.1.0"
 }

@@ -1,6 +1,6 @@
 # Transcribe — Camino B, local con mlx_whisper
 
-> Se llega acá desde `SKILL.md`, solo en los casos de su tabla "Elegir motor". Gratis,
+> Se llega acá desde `SKILL.md`, es el camino por defecto sin ajustes (ver "Elegir motor"). Gratis,
 > offline, el audio nunca sale de la máquina. Más lento y menos preciso en audio con ruido.
 
 ### B.0 — verificar instalación
@@ -15,7 +15,7 @@ Si falta, instalar (aislado, porque el python3 default de Homebrew puede ir adel
 uv tool install mlx-whisper --python 3.12
 ```
 
-`ffmpeg` también es requisito (ya está en `/opt/homebrew/bin/ffmpeg`).
+`ffmpeg` también es requisito.
 
 ### B.1 — inspeccionar el archivo
 
@@ -63,7 +63,7 @@ Notas sobre los flags:
 - `--condition-on-previous-text False` — **ponerlo siempre**. Sin esto, whisper entra en bucles de alucinación en tramos de silencio o música y repite la misma frase decenas de veces. Es el problema #1 en audios largos.
 - `--output-format` — `txt` para leer, `srt`/`vtt` para subtítulos, `json` si hay que procesar los timestamps, `all` para todos.
 - `--word-timestamps True` — solo si hace falta precisión palabra por palabra (es más lento).
-- `--initial-prompt "..."` — pasarle nombres propios, marcas o jerga que aparezcan en el audio (ej. `--initial-prompt "Cal.com, referido.pro, AEO, Ramo"`). Mejora bastante la ortografía de términos raros.
+- `--initial-prompt "..."` — pasarle nombres propios, marcas o jerga que aparezcan en el audio (ej. `--initial-prompt "NombreDeProducto, SiglaRara, ApellidoPocoComún"`). Mejora bastante la ortografía de términos raros.
 
 El output queda como `ARCHIVO.txt` en `--output-dir`.
 
@@ -78,15 +78,15 @@ El output queda como `ARCHIVO.txt` en `--output-dir`.
 
 Whisper **no** identifica quién habla: eso lo hace un modelo aparte. Acá se usa `pyannote/speaker-diarization-community-1` corriendo local.
 
-El entorno ya está instalado en `~/.local/share/summarize-call/pyannote-env` (el nombre viene del skill `summarize-call`, ya archivado; no mover ni duplicar el entorno). Verificar:
+Es opcional y se instala aparte con `instalar.sh hablantes` (instalador del kit), en `~/.local/share/transcribe/pyannote-env`. Verificar:
 
 ```bash
-~/.local/share/summarize-call/pyannote-env/bin/python -c "import pyannote.audio; print(pyannote.audio.__version__)"
+~/.local/share/transcribe/pyannote-env/bin/python -c "import pyannote.audio; print(pyannote.audio.__version__)"
 ```
 
-**Requiere un token de Hugging Face.** Ya está configurado en esta máquina (`export HF_TOKEN` en `~/.zshrc`) y **`diarize.py` lo encuentra solo**: no hace falta `source ~/.zshrc` ni exportar nada antes de correrlo. El script busca, en orden: variables de entorno (`HF_TOKEN`, `HUGGING_FACE_HUB_TOKEN`, `HUGGINGFACE_TOKEN`) → el token de `hf auth login` (`~/.cache/huggingface/token`) → `~/.zshrc`, `~/.zshenv`, `~/.bashrc`, `~/.profile`.
+**Requiere un token de Hugging Face**, que se usa solo para bajar el modelo; el audio no se sube. Lo crea el usuario. `diarize.py` lo busca en: variables de entorno (`HF_TOKEN`, `HUGGING_FACE_HUB_TOKEN`, `HUGGINGFACE_TOKEN`), el token de `hf auth login` (`~/.cache/huggingface/token`), `~/.zshrc`, `~/.zshenv`, `~/.bashrc`, `~/.profile`.
 
-En una máquina nueva, el setup es a mano (no lo puede hacer Claude: implica crear cuenta y aceptar términos):
+El setup es a mano (no lo puede hacer Claude: implica crear cuenta y aceptar términos):
 
 1. Cuenta en huggingface.co y token de lectura en https://huggingface.co/settings/tokens
 2. Aceptar las condiciones en https://huggingface.co/pyannote/speaker-diarization-community-1
@@ -95,15 +95,15 @@ En una máquina nueva, el setup es a mano (no lo puede hacer Claude: implica cre
 Flujo completo, encadenado con B.3:
 
 ```bash
-# 1. transcribir pidiendo JSON (necesario para el merge)
+# 1. transcribir pidiendo JSON (necesario para el merge; el JSON de FluidAudio de B.6 también sirve)
 mlx_whisper "ARCHIVO" --model mlx-community/whisper-large-v3-turbo \
   --language es --output-dir DIR --output-format json \
   --condition-on-previous-text False --verbose False
 
 # 2. diarizar y fusionar
-~/.local/share/summarize-call/pyannote-env/bin/python \
+~/.local/share/transcribe/pyannote-env/bin/python \
   ${CLAUDE_SKILL_DIR}/diarize.py "ARCHIVO" \
-  --whisper-json DIR/ARCHIVO.json \
+  --transcript-json DIR/ARCHIVO.json \
   --speakers N \
   -o DIR/ARCHIVO-hablantes.md
 ```
@@ -115,7 +115,7 @@ Flags útiles:
 - `--speakers N` — **usarlo siempre que se sepa cuántas personas hablan. Es el flag que más cambia el resultado.**
 - `--min-speakers` / `--max-speakers` — cuando el número es aproximado.
 
-Lo de `--speakers` está medido, no es teoría. Sobre 3 minutos de un acta con 5 personas (2026-07-30):
+Lo de `--speakers` está medido, no es teoría. Sobre 3 minutos de una reunión con 5 personas:
 
 | | Sin forzar | `--speakers 5` |
 |---|---|---|
@@ -123,7 +123,7 @@ Lo de `--speakers` está medido, no es teoría. Sobre 3 minutos de un acta con 5
 | Presentaciones iniciales | 2 personas fusionadas en una | 5/5 correctas |
 | Respuestas cortas ("Sí") | atribuidas mal | correctas |
 
-Sin forzar, el modelo colapsa a dos personas en una y después arrastra ese error a todo el archivo. Cuando el número de hablantes se puede deducir del contenido (en actas y reuniones se presentan al inicio), **transcribir primero, leer quiénes son, y recién entonces diarizar con el número exacto.**
+Sin forzar, el modelo colapsa a dos personas en una y después arrastra ese error a todo el archivo. Cuando el número de hablantes se puede deducir del contenido (en reuniones se presentan al inicio), **transcribir primero, leer quiénes son, y recién entonces diarizar con el número exacto.**
 
 La salida son etiquetas anónimas (`SPEAKER_00`, `SPEAKER_01`). Para ponerles nombre: leer los primeros turnos, deducir quién es quién por el contenido, y hacer un reemplazo. Confirmar el mapeo con el usuario antes de reescribir el archivo.
 
@@ -135,7 +135,7 @@ La salida son etiquetas anónimas (`SPEAKER_00`, `SPEAKER_01`). Para ponerles no
 
 **Diagnosticado y resuelto el 2026-09-08. No volver a investigarlo desde cero.**
 
-El decodificador de audio propio de pyannote (`torchcodec`) **no carga en esta máquina y no va a cargar.** Está instalado, pero sus dylibs no abren: `libtorchcodec_core8.dylib` pide `@rpath/libavutil.60.dylib` (FFmpeg 8) y el Homebrew de acá va en FFmpeg 9 (`libavutil.61`). torchcodec solo soporta FFmpeg 4–8. `torchaudio` 2.11 tampoco sirve de alternativa: delega en torchcodec y falla igual.
+El decodificador de audio propio de pyannote (`torchcodec`) **no carga con FFmpeg 9.** sus dylibs no abren: `libtorchcodec_core8.dylib` pide `@rpath/libavutil.60.dylib` (FFmpeg 8) y el Homebrew de acá va en FFmpeg 9 (`libavutil.61`). torchcodec solo soporta FFmpeg 4–8. `torchaudio` 2.11 tampoco sirve de alternativa: delega en torchcodec y falla igual.
 
 Síntoma: `RuntimeError: torchcodec is not available. Cannot read audio file.`
 
@@ -149,7 +149,7 @@ Síntoma: `RuntimeError: torchcodec is not available. Cannot read audio file.`
 
 Al importar `pyannote.audio` todavía sale un `UserWarning` largo sobre torchcodec. Es esperado y está silenciado en el script; si aparece en algún otro lado, es ruido, no una falla.
 
-El venv se creó con `uv` y **no tiene `pip` en `bin/`**. Para instalarle algo: `uv pip install --python ~/.local/share/summarize-call/pyannote-env/bin/python PAQUETE`.
+El venv se creó con `uv` y **no tiene `pip` en `bin/`**. Para instalarle algo: `uv pip install --python ~/.local/share/transcribe/pyannote-env/bin/python PAQUETE`.
 
 Rendimiento medido (MacBook Air M2, audio real de 26 min en español, 3 hablantes, 2026-09-08):
 
@@ -160,6 +160,45 @@ Rendimiento medido (MacBook Air M2, audio real de 26 min en español, 3 hablante
 
 O sea ~10x tiempo real: la diarización tarda cerca del doble que la transcripción, no mucho más. La nota vieja de "aproximadamente lo mismo que dura el audio" era de cuando corría en CPU pura; con MPS activo es bastante más rápido. Para un audio de una hora, contar unos 10 minutos entre las dos etapas.
 
+### B.6 (opcional) — Parakeet Ultra vía FluidAudio
+
+Alternativa local, sin token y mucho más rápida que Whisper. **No es el default**: no se puede forzar el idioma y falta probarla en spanglish real (ver "Medido" abajo).
+
+**Instalar** (compila una vez, ~5 min; `instalar.sh parakeet` del kit lo hace; a mano: clonar FluidAudio en el tag `v0.18.5` y `swift build -c release --product fluidaudiocli`): CLI `fluidaudiocli` de FluidAudio (Apache-2.0), macOS 14+, herramientas de Apple. Los modelos se bajan solos de Hugging Face la primera vez, sin token.
+
+```bash
+fluidaudiocli transcribe "AUDIO.wav" --model-version ultra --output-json DIR/ARCHIVO.json
+```
+
+- Probado con WAV 16 kHz mono. Para otros formatos, convertir antes: `ffmpeg -i ENTRADA -ar 16000 -ac 1 AUDIO.wav`.
+- `--model-version v3` es el Parakeet sin el fine-tune.
+- El JSON trae `text` y `wordTimings` (`word`, `startTime`, `endTime`, `confidence`). No trae segmentos ni hablantes.
+- Con hablantes: `diarize.py ... --transcript-json DIR/ARCHIVO.json` lo lee directo (agrupa las palabras en frases cortando en pausas de más de 0,8 s).
+
+**Medido** (MacBook Air M2, 2026-12-04, un solo audio por categoría, no es un benchmark):
+
+| | Whisper turbo | Parakeet Ultra | Parakeet v3 |
+|---|---|---|---|
+| Español, 10 min, 2 personas: tiempo | 35 s | **7 s** | 10 s |
+| Diferencia de palabras contra Scribe (referencia imperfecta, menos es mejor) | 27,1% | **24,3%** | 30,2% |
+| Inglés, 5,6 min: diferencia entre motores | 1,7-3,7% | | |
+
+Spanglish: **sin probar**, no hay en la Mac un audio real que mezcle los dos idiomas (el clip de prueba resultó ser todo inglés). Hasta compararlo con uno, Whisper sigue siendo el default para spanglish.
+
+### Diarización con FluidAudio (sin token)
+
+`diarize.py --engine fluidaudio` corre `fluidaudiocli process --mode offline` (segmentación estilo pyannote + WeSpeaker + VBx, CoreML). **No necesita el venv ni el token de Hugging Face.** Acepta `--speakers N`, `--min-speakers`, `--max-speakers` (el CLI los tiene aunque su documentación no los mencione).
+
+Medido sobre los mismos 10 min con 2 personas, contra los turnos de Scribe (acuerdo por segundo):
+
+| Motor | Acuerdo | Tiempo |
+|---|---|---|
+| pyannote `--speakers 2` | **88,6%** | 65 s |
+| FluidAudio `--speakers 2` | 83,0% | **3 s** |
+| FluidAudio sin forzar | 84,1% (detectó 3 hablantes en vez de 2) | 2 s |
+
+Conclusión: FluidAudio es ~20 veces más rápido y no pide token, pero acertó ~5 puntos menos en este audio. **pyannote sigue siendo el default de B.5** cuando importa la calidad; FluidAudio sirve para un primer borrador rápido o cuando no hay token. Un solo audio: repetir con otro antes de cambiar el default.
+
 ### Modelos locales
 
 `large-v3-turbo` es el default correcto: ~1.6 GB, la mejor calidad multilingüe disponible por su costo de cómputo. Alternativas solo si hay razón:
@@ -168,9 +207,9 @@ O sea ~10x tiempo real: la diarización tarda cerca del doble que la transcripci
 |---|---|
 | `mlx-community/whisper-large-v3-turbo` | **Default.** Todo. |
 | `mlx-community/whisper-large-v3-mlx` | Audio muy difícil (ruido fuerte, acentos marcados, code-switching pesado). ~3 GB, ~3x más lento, algo mejor en multilingüe. |
-| `mlx-community/whisper-medium-mlx` | Nunca en esta máquina. Turbo es mejor y más rápido. |
+| `mlx-community/whisper-medium-mlx` | Nunca. Turbo es mejor y más rápido. |
 
-**Revisado el 2026-08-20 contra el estado del arte.** Sigue siendo la elección correcta para esta máquina: Parakeet (NVIDIA) corre ~4x más rápido en MLX, pero la versión porteada es solo inglés y las variantes multilingües no están en MLX con paridad. Para la mezcla español/inglés de Ramo, Whisper gana. No cambiar el default sin re-verificar que exista un port MLX multilingüe estable.
+**Revisado el 2026-12-04.** Whisper turbo sigue siendo el default. La nota anterior (Parakeet en MLX es solo inglés) estaba desactualizada: `nvidia/parakeet-tdt-0.6b-v3` cubre 25 idiomas europeos, español incluido, y `moondream/parakeet-ultra` (fine-tune de v3, CC-BY-4.0, sin token) baja WER FLEURS-es de 3,12 a 2,72 según su ficha. La única medición independiente (FluidAudio) es solo de inglés y también mejora. Parakeet no deja forzar el idioma. Corre en Mac vía FluidAudio, ver **B.6**. **No usar el port MLX de terceros `pisar/parakeet-ultra-mlx`**: no reprodujo la mejora.
 
 Los modelos se cachean en `~/.cache/huggingface/`. La primera corrida de un modelo nuevo baja los pesos (2-3 min); después arranca en ~1.5 s.
 

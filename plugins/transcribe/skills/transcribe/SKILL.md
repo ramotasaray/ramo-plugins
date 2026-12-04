@@ -5,46 +5,77 @@ allowed-tools:
   - Bash(python3 ${CLAUDE_SKILL_DIR}/*)
   - Bash(python3 */transcribe/*)
   - Bash(mlx_whisper *)
+  - Bash(fluidaudiocli *)
   - Bash(ffprobe *)
   - Bash(ffmpeg *)
   - Bash(command -v *)
-  - Bash(~/.local/share/summarize-call/pyannote-env/bin/python *)
+  - Bash(cat ~/.config/transcribe/config)
+  - Bash(~/.local/share/transcribe/pyannote-env/bin/python *)
   - Read
 description: >-
-  Transcribe audio o video a texto, con separación de hablantes. Default: ElevenLabs Scribe v2 (rápido y preciso). Alternativa local con mlx_whisper para audio que no puede salir de la máquina o cuando el usuario pide "transcribilo local". Acepta archivos y URLs (YouTube y demás, usando los subtítulos del sitio cuando alcanzan). Ruta por defecto para CUALQUIER pedido de transcripción, en español o inglés: "/transcribe", "transcribime esto", "pasá esto a texto", "quién dice qué", "transcribe this audio", un archivo de audio o video pegado, o una URL de video de la que se quiere el texto.
+  Transcribe audio o video a texto, con separación de hablantes. El motor sale de los ajustes de la máquina (~/.config/transcribe/config): sin ajustes es local con mlx_whisper y el audio no sale de la máquina; ElevenLabs Scribe v2 solo corre si los ajustes lo piden y hay llave. Acepta archivos y URLs (YouTube y demás, usando los subtítulos del sitio cuando alcanzan). Ruta por defecto para CUALQUIER pedido de transcripción, en español o inglés: "/transcribe", "transcribime esto", "pasá esto a texto", "quién dice qué", "transcribe this audio", un archivo de audio o video pegado, o una URL de video de la que se quiere el texto.
 ---
 
 # Transcribe
 
-Dos motores. **Scribe es el default.** El local queda como alternativa, no como respaldo automático.
+Dos motores: **local** (mlx_whisper, el audio no sale de la máquina) y **Scribe** (ElevenLabs, en la nube, necesita llave). Cuál es el default depende de la máquina.
 
 ## Elegir motor
+
+Primero leer los ajustes de esta máquina:
+
+```bash
+cat ~/.config/transcribe/config 2>/dev/null
+```
+
+Formato `clave=valor`, una por línea. Si el archivo no existe o falta una clave, vale el valor de la columna "Sin clave".
+
+| Clave | Valores | Sin clave | Qué controla |
+|---|---|---|---|
+| `motor` | `local`, `scribe` | `local` | Motor por defecto |
+| `aviso_reuniones` | `si`, `no` | `si` | Si se recuerda el tema del consentimiento antes de transcribir una reunión |
+
+### Con `motor=local` (o sin ajustes)
+
+| Situación | Motor |
+|---|---|
+| Cualquier pedido normal | **Local** (Camino B) |
+| El usuario pide Scribe, dice que corresponde para ese material y ya puso la llave | Scribe (Camino A) |
+| El local falla o sale mal | Decir qué falló y parar. **Nunca pasar a Scribe por cuenta propia** |
+
+### Con `motor=scribe`
 
 | Situación | Motor |
 |---|---|
 | Cualquier pedido normal | **Scribe** (Camino A) |
-| el usuario dice "local", "offline", "sin subirlo" | Local (Camino B) |
+| El usuario dice "local", "offline", "sin subirlo" | Local (Camino B) |
 | El audio no puede salir de la máquina (médico, legal, cliente bajo NDA) | Local (Camino B) |
 | No hay internet | Local (Camino B) |
-| Scribe devuelve error de key o de cuota | Local (Camino B), avisando por qué se cambió |
+| Scribe devuelve error de llave o de cuota | Local (Camino B), avisando por qué se cambió |
 
 **Nunca caer al local en silencio.** Si Scribe falla, decir qué falló antes de correr el local: el resultado va a ser peor y el usuario tiene que saberlo.
 
-Medido sobre el mismo audio real (consulta médica, 13 min, español de Costa Rica, 2026-09-21):
+### Siempre
+
+**Llave.** `scribe.py` sin llave termina con un mensaje y no llama a ningún servicio. El agente nunca pide, escribe ni copia una llave. Una llave personal no se usa para material de una empresa.
+
+**Aviso de reuniones.** Con `aviso_reuniones=si`, antes de transcribir una reunión o llamada con otras personas, una sola vez por archivo: recordarle al usuario en una línea que grabar o transcribir reuniones de trabajo puede exigir autorización de la empresa y consentimiento de los participantes, incluso con un modelo local, y que Teams tiene su propia transcripción. Después hacer lo que el usuario decida. Videos propios, públicos, cursos y notas de voz: sin aviso. Con `aviso_reuniones=no`, no decir nada.
+
+**Calidad.** Medido sobre el mismo audio real (13 min, español de Costa Rica, 2026-09-21):
 
 | | Local (whisper + pyannote) | Scribe v2 |
 |---|---|---|
-| Tiempo total con hablantes | 2 min 14 s | **34 s** |
+| Tiempo total con hablantes | 2 min 14 s | 34 s |
 | Costo | $0 | ~$0,09 |
-| Calidad del texto | se degrada con ruido: inventa palabras y entra en bucles | limpia, puntuada |
+| Calidad del texto | se degrada con ruido: inventa palabras y entra en bucles (desde el minuto 11 repitió una pregunta sin parar) | limpia, puntuada |
 | Corte de turnos | mete dos voces en el mismo turno | correcto |
 
-En ese audio el local escribió "botitas" por "gotitas", "la hemoglobina que se le llama en el anemia está en el 2.4" por "la hemoglobina, que es el examen de la anemia, sale doce punto cuatro", y desde el minuto 11 repitió "¿Pero qué?" en bucle. Por eso Scribe es el default: no es solo velocidad.
+El local es menos preciso en audio con ruido. Revisar la señal de bucle (paso B.4) antes de entregar.
 
 ## Cuándo NO usar este skill
 
 - **Cuando importa lo que se VE** (una demo de producto, un tutorial con pantalla, alguien señalando un gráfico, "¿qué muestra en el minuto 12?") → `watch`. Ese skill extrae cuadros de imagen y los mira. Este solo produce texto.
-- **Cuando piden una respuesta o un resumen de un video** ("¿qué dice de X?", "resumime este video", "de qué trata") → `watch`. Gemini mira el video y devuelve solo la respuesta, sin meter la transcripción entera a la conversación. Este skill es para cuando se quiere el texto literal, o separar hablantes.
+- **Cuando piden una respuesta o un resumen de un video** ("¿qué dice de X?", "resumime este video", "de qué trata") → `watch`. Devuelve la respuesta sin meter la transcripción entera a la conversación. Este skill es para cuando se quiere el texto literal, o separar hablantes.
 
 Este skill es para: quiero el texto de esto. El "esto" puede ser un archivo local o una URL.
 
@@ -52,7 +83,7 @@ Este skill es para: quiero el texto de esto. El "esto" puede ser un archivo loca
 
 Aplica cuando el input empieza con `http`. Si es un archivo local, saltar directo al camino que elegiste.
 
-Requiere `yt-dlp` (ya está en `/opt/homebrew/bin/yt-dlp`).
+Requiere `yt-dlp`. Solo material público o propio.
 
 ### Primero: preguntar qué subtítulos tiene, sin bajar nada
 
@@ -102,9 +133,9 @@ yt-dlp -x --audio-format m4a -o "~/Downloads/%(title)s.%(ext)s" "URL"
 - **Bloqueado por región** → igual, parar.
 - **`Unable to extract` o similar** → suele ser que YouTube cambió algo y `yt-dlp` quedó viejo. Correr `brew upgrade yt-dlp` y reintentar una vez.
 
-## Camino A — Scribe v2 (default)
+## Camino A — Scribe v2 (solo con `motor=scribe` o pedido explícito con llave)
 
-El motor vive en `${CLAUDE_SKILL_DIR}/scribe.py`. Es stdlib pura, no hay que instalar nada. La key está en `~/.config/elevenlabs/config`.
+El motor vive en `${CLAUDE_SKILL_DIR}/scribe.py`. Es stdlib pura, no hay que instalar nada. La llave, si corresponde usarla, la escribe el usuario en `~/.config/elevenlabs/config`.
 
 ### A.1 — transcribir
 
@@ -162,26 +193,25 @@ El archivo queda junto al original, y se le pasa al usuario con `SendUserFile` o
 
 ### A.6 — cuando falla
 
-- **`Scribe rechazó la petición: HTTP 401`** → la key no sirve. Revisar `~/.config/elevenlabs/config`.
+- **`Scribe rechazó la petición: HTTP 401`** → la llave no sirve. Revisar `~/.config/elevenlabs/config`.
 - **`HTTP 422`** → algún parámetro está mal armado, casi siempre el `language_code`. Usa ISO-639-3 (`spa`), no `es`.
-- **`HTTP 429`** → cuota o límite de ritmo. El script reintenta solo. Si insiste, avisar y ofrecer el camino local.
-- **Sin internet** → camino local, avisando.
+- **`HTTP 429`** → cuota o límite de ritmo. El script reintenta solo. Si insiste, avisar (y con `motor=scribe`, ofrecer el camino local).
+- **Sin internet** → con `motor=scribe`, camino local avisando; con `motor=local`, parar.
 
 Archivos de más de 40 MB: el script extrae audio mono 16 kHz antes de subir. Pasa solo, no hay que hacer nada.
 
-## Camino B — local con mlx_whisper (alternativa)
+## Camino B — local con mlx_whisper (default sin ajustes)
 
-Gratis, offline, el audio nunca sale de la máquina. Más lento y menos preciso en audio con ruido. **Usar solo en los casos de la tabla de arriba.**
+Gratis, offline, el audio nunca sale de la máquina. Más lento y menos preciso que Scribe en audio con ruido.
 
-**El camino local requiere instalación previa** (mlx_whisper, y pyannote con token de Hugging Face para hablantes). Si `command -v mlx_whisper` no encuentra nada, decirle al usuario que el camino local no está instalado en esta máquina y ofrecer Scribe; no instalar sin que lo pida.
+**El camino local requiere instalación previa** (mlx_whisper, y pyannote con token de Hugging Face para hablantes). Si `command -v mlx_whisper` no encuentra nada, decirle al usuario que no está instalado y ofrecer instalarlo (`uv tool install mlx-whisper --python 3.12`, o `instalar.sh transcribir` si el instalador del kit está en la máquina). No instalar sin que lo pida.
 
-**Antes de correr nada, leer `local.md` completo** (mismo folder): instalación, elección de idioma, comando, diarización con pyannote y los errores ya diagnosticados.
+**Antes de correr nada, leer `local.md` completo** (mismo folder): instalación, elección de idioma, comando, diarización con pyannote, el camino opcional Parakeet Ultra (B.6) y los errores ya diagnosticados.
 
 ## Archivos de este skill
 
 | Archivo | Qué es |
 |---|---|
 | `scribe.py` | Motor de Scribe. Lo usa este skill. |
-| `local.md` | Camino B completo (mlx_whisper + pyannote). Se lee solo si toca el camino local. |
-| `diarize.py` | Diarización local con pyannote. Solo Camino B. |
-
+| `local.md` | Camino B completo (mlx_whisper, pyannote y Parakeet Ultra opcional). Se lee solo si toca el camino local. |
+| `diarize.py` | Diarización local y fusión con la transcripción. Solo Camino B. |

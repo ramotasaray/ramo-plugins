@@ -1,13 +1,20 @@
 #!/usr/bin/env python3
-"""Diariza un audio con pyannote y fusiona el resultado con una transcripción de mlx_whisper.
+"""Diariza un audio y fusiona el resultado con una transcripción con tiempos.
 
 Uso:
-    diarize.py AUDIO --whisper-json TRANSCRIPCION.json [-o SALIDA.md] [--speakers N]
+    diarize.py AUDIO --transcript-json TRANSCRIPCION.json [-o SALIDA.md] [--speakers N]
+               [--engine pyannote|fluidaudio]
 
-Requiere el venv en ~/.local/share/summarize-call/pyannote-env y un token de Hugging Face.
+Transcripción aceptada (se detecta sola): JSON de mlx_whisper (segments con start/end/text)
+o JSON de `fluidaudiocli transcribe --output-json` (wordTimings con word/startTime/endTime).
+
+Motores de diarización:
+    pyannote (default): requiere el venv en ~/.local/share/transcribe/pyannote-env y un
+        token de Hugging Face.
+    fluidaudio: usa `fluidaudiocli process` (CoreML). No pide token ni venv.
 
 NOTA DE IMPLEMENTACIÓN (2026-09-08) — no volver a diagnosticar esto desde cero:
-    El decodificador propio de pyannote (torchcodec) NO carga en esta máquina. torchcodec
+    El decodificador propio de pyannote (torchcodec) NO carga con FFmpeg 9. torchcodec
     soporta FFmpeg 4-8 y el Homebrew de acá va en FFmpeg 9 (libavutil.61), así que el dlopen
     de libtorchcodec_core*.dylib falla siempre. torchaudio 2.11 delega en torchcodec, o sea
     que tampoco sirve.
@@ -20,7 +27,9 @@ NOTA DE IMPLEMENTACIÓN (2026-09-08) — no volver a diagnosticar esto desde cer
 import argparse
 import json
 import os
+os.environ.setdefault("PYANNOTE_METRICS_ENABLED", "0")  # pyannote manda telemetría si no se apaga
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -154,6 +163,59 @@ def diarize(wav: Path, token: str, speakers: int | None,
     return turns
 
 
+def load_segments(path: Path) -> list[dict]:
+    """Devuelve segmentos {start, end, text} desde un JSON de mlx_whisper o de FluidAudio.
+
+    FluidAudio solo entrega palabras con tiempos: se agrupan en frases cortando en una
+    pausa mayor a PAUSA_S o en puntuación final con la frase ya larga.
+    """
+    data = json.loads(path.read_text())
+    if "segments" in data:  # mlx_whisper
+        return [{"start": s["start"], "end": s["end"], "text": s["text"]} for s in data["segments"]]
+    if "wordTimings" in data:  # fluidaudiocli transcribe
+        PAUSA_S, MIN_PALABRAS = 0.8, 6
+        segs: list[dict] = []
+        cur: list[dict] = []
+        for w in data["wordTimings"]:
+            if cur and w["startTime"] - cur[-1]["endTime"] > PAUSA_S:
+                segs.append(cur)
+                cur = []
+            cur.append(w)
+            if len(cur) >= MIN_PALABRAS and w["word"].rstrip().endswith((".", "?", "!")):
+                segs.append(cur)
+                cur = []
+        if cur:
+            segs.append(cur)
+        return [{"start": g[0]["startTime"], "end": g[-1]["endTime"],
+                 "text": " ".join(w["word"] for w in g)} for g in segs]
+    raise RuntimeError(f"{path}: no es un JSON de mlx_whisper ni de fluidaudiocli transcribe")
+
+
+def diarize_fluidaudio(wav: Path, speakers: int | None,
+                       min_speakers: int | None, max_speakers: int | None):
+    """Diariza con `fluidaudiocli process` (modo offline). No necesita token."""
+    exe = os.environ.get("FLUIDAUDIOCLI") or shutil.which("fluidaudiocli")
+    if not exe:
+        raise RuntimeError("no se encontró fluidaudiocli (ver local.md, B.6)")
+    out = wav.parent / "fluidaudio-turns.json"
+    cmd = [exe, "process", str(wav), "--mode", "offline", "--output", str(out)]
+    if speakers:
+        cmd += ["--num-speakers", str(speakers)]
+    else:
+        if min_speakers:
+            cmd += ["--min-speakers", str(min_speakers)]
+        if max_speakers:
+            cmd += ["--max-speakers", str(max_speakers)]
+    proc = subprocess.run(cmd, capture_output=True, text=True)
+    if proc.returncode != 0 or not out.exists():
+        raise RuntimeError(f"fluidaudiocli process falló:\n{proc.stderr.strip()[-500:]}")
+    data = json.loads(out.read_text())
+    turns = [{"start": t["startTimeSeconds"], "end": t["endTimeSeconds"],
+              "speaker": t["speakerId"]} for t in data["segments"]]
+    turns.sort(key=lambda t: t["start"])
+    return turns
+
+
 def speaker_for(seg_start: float, seg_end: float, turns: list[dict]) -> str:
     """El hablante que más se solapa con el segmento de whisper.
 
@@ -199,18 +261,21 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("audio", type=Path)
-    ap.add_argument("--whisper-json", type=Path,
-                    help="JSON de mlx_whisper. Sin esto solo se emiten los turnos, sin texto.")
+    ap.add_argument("--transcript-json", "--whisper-json", dest="transcript_json", type=Path,
+                    help="JSON de mlx_whisper o de fluidaudiocli transcribe. "
+                         "Sin esto solo se emiten los turnos, sin texto.")
+    ap.add_argument("--engine", choices=("pyannote", "fluidaudio"), default="pyannote",
+                    help="Motor de diarización. fluidaudio no pide token de Hugging Face.")
     ap.add_argument("-o", "--output", type=Path)
     ap.add_argument("--speakers", type=int, help="Número exacto de hablantes, si se conoce.")
     ap.add_argument("--min-speakers", type=int)
     ap.add_argument("--max-speakers", type=int)
     args = ap.parse_args()
 
-    token = find_token()
-    if not token:
+    token = find_token() if args.engine == "pyannote" else None
+    if args.engine == "pyannote" and not token:
         print("ERROR: no se encontró el token de Hugging Face (HF_TOKEN ni ~/.zshrc ni "
-              "`hf auth login`). Ver el paso 5 del SKILL.md.", file=sys.stderr)
+              "`hf auth login`). Ver local.md, paso B.5.", file=sys.stderr)
         return 1
     if not args.audio.exists():
         print(f"ERROR: no existe {args.audio}", file=sys.stderr)
@@ -218,17 +283,18 @@ def main() -> int:
 
     wav = to_wav16k(args.audio)
     try:
-        turns = diarize(wav, token, args.speakers, args.min_speakers, args.max_speakers)
+        if args.engine == "fluidaudio":
+            turns = diarize_fluidaudio(wav, args.speakers, args.min_speakers, args.max_speakers)
+        else:
+            turns = diarize(wav, token, args.speakers, args.min_speakers, args.max_speakers)
     finally:
-        wav.unlink(missing_ok=True)
-        wav.parent.rmdir()
+        shutil.rmtree(wav.parent, ignore_errors=True)
 
     n = len({t["speaker"] for t in turns})
     print(f"{len(turns)} turnos, {n} hablantes detectados", file=sys.stderr)
 
-    if args.whisper_json:
-        data = json.loads(args.whisper_json.read_text())
-        rows = merge(data["segments"], turns)
+    if args.transcript_json:
+        rows = merge(load_segments(args.transcript_json), turns)
         lines = [f"[{hms(r['start'])}] **{r['speaker']}**: {r['text']}" for r in rows]
     else:
         lines = [f"[{hms(t['start'])} → {hms(t['end'])}] **{t['speaker']}**" for t in turns]
