@@ -4,7 +4,7 @@
     "name": "Daniel Ramírez"
   },
   "metadata": {
-    "description": "Skills de Ramo: transcripción local o con ElevenLabs Scribe, /watch para preguntarle cosas a un video y /versiones para armar mensajes en tres largos y /session-handoff para retomar una sesión sin perder contexto."
+    "description": "Skills de Ramo: transcripción local o con ElevenLabs Scribe, /watch para preguntarle cosas a un video, /versiones para armar mensajes en tres largos y /session-handoff para retomar una sesión sin perder contexto."
   },
   "plugins": [
     {
