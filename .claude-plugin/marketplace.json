@@ -4,7 +4,7 @@
     "name": "Daniel Ramírez"
   },
   "metadata": {
-    "description": "Skills de Ramo: transcripción local o con ElevenLabs Scribe, /watch para preguntarle cosas a un video y /versiones para armar mensajes en tres largos."
+    "description": "Skills de Ramo: transcripción local o con ElevenLabs Scribe, /watch para preguntarle cosas a un video y /versiones para armar mensajes en tres largos y /session-handoff para retomar una sesión sin perder contexto."
   },
   "plugins": [
     {
@@ -27,6 +27,12 @@
       "name": "versiones",
       "description": "Arma un mensaje (correo, WhatsApp, DM) en tres largos y lo publica en una página donde eliges, editas y copias. Opcional: envío programado por Gmail.",
       "source": "./plugins/versiones",
+      "category": "productivity"
+    },
+    {
+      "name": "session-handoff",
+      "description": "Cierra una sesión con un resumen en un solo bloque para que un agente nuevo retome sin perder contexto.",
+      "source": "./plugins/session-handoff",
       "category": "productivity"
     }
   ]

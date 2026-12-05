@@ -1,0 +1,9 @@
+{
+  "name": "session-handoff",
+  "description": "Al terminar una sesión, deja un resumen en un solo bloque de código para que un agente nuevo retome sin perder contexto, y documenta lo que debe sobrevivir.",
+  "author": {
+    "name": "Daniel Ramírez"
+  },
+  "license": "MIT",
+  "version": "1.0.0"
+}

@@ -1,6 +1,6 @@
 # ramo-plugins
 
-Marketplace de Claude Code con tres plugins:
+Marketplace de Claude Code con cuatro plugins:
 
 - **transcribe**: audio o video a texto, con separación de hablantes. Local por defecto (Parakeet Ultra + pyannote); ElevenLabs Scribe v2 es opcional con tu propia llave. Guía: [plugins/transcribe/INSTALAR.md](plugins/transcribe/INSTALAR.md).
 - **watch**: preguntarle cosas a un video. Es el plugin de [bradautomates/claude-video](https://github.com/bradautomates/claude-video), listado acá para instalar todo de una vez.
@@ -12,3 +12,4 @@ claude plugin install transcribe@ramo-plugins
 claude plugin install watch@ramo-plugins
 claude plugin install versiones@ramo-plugins
 ```
+- **session-handoff**: al cerrar una sesión deja un resumen en un solo bloque para que un agente nuevo retome sin perder contexto. Guía: [plugins/session-handoff/INSTALAR.md](plugins/session-handoff/INSTALAR.md).
