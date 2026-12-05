@@ -13,12 +13,12 @@ allowed-tools:
   - Bash(~/.local/share/transcribe/pyannote-env/bin/python *)
   - Read
 description: >-
-  Transcribe audio o video a texto, con separación de hablantes. El motor sale de los ajustes de la máquina (~/.config/transcribe/config): sin ajustes es local con mlx_whisper y el audio no sale de la máquina; ElevenLabs Scribe v2 solo corre si los ajustes lo piden y hay llave. Acepta archivos y URLs (YouTube y demás, usando los subtítulos del sitio cuando alcanzan). Ruta por defecto para CUALQUIER pedido de transcripción, en español o inglés: "/transcribe", "transcribime esto", "pasá esto a texto", "quién dice qué", "transcribe this audio", un archivo de audio o video pegado, o una URL de video de la que se quiere el texto.
+  Transcribe audio o video a texto, con separación de hablantes. El motor sale de los ajustes de la máquina (~/.config/transcribe/config): sin ajustes es local (Parakeet Ultra para el texto y pyannote para los hablantes, Whisper de respaldo) y el audio no sale de la máquina; ElevenLabs Scribe v2 solo corre si los ajustes lo piden y hay llave. Acepta archivos y URLs (YouTube y demás, usando los subtítulos del sitio cuando alcanzan). Ruta por defecto para CUALQUIER pedido de transcripción, en español o inglés: "/transcribe", "transcribime esto", "pasá esto a texto", "quién dice qué", "transcribe this audio", un archivo de audio o video pegado, o una URL de video de la que se quiere el texto.
 ---
 
 # Transcribe
 
-Dos motores: **local** (mlx_whisper, el audio no sale de la máquina) y **Scribe** (ElevenLabs, en la nube, necesita llave). Cuál es el default depende de la máquina.
+Dos motores: **local** (Parakeet Ultra + pyannote, con Whisper de respaldo; el audio no sale de la máquina) y **Scribe** (ElevenLabs, en la nube, necesita llave). Cuál es el default depende de la máquina.
 
 ## Elegir motor
 
@@ -33,6 +33,8 @@ Formato `clave=valor`, una por línea. Si el archivo no existe o falta una clave
 | Clave | Valores | Sin clave | Qué controla |
 |---|---|---|---|
 | `motor` | `local`, `scribe` | `local` | Motor por defecto |
+| `transcripcion_local` | `parakeet`, `whisper` | `parakeet` | Qué transcribe el texto en el camino local |
+| `hablantes_local` | `pyannote`, `fluidaudio` | `pyannote` | Qué separa los hablantes en el camino local |
 | `aviso_reuniones` | `si`, `no` | `si` | Si se recuerda el tema del consentimiento antes de transcribir una reunión |
 
 ### Con `motor=local` (o sin ajustes)
@@ -61,7 +63,7 @@ Formato `clave=valor`, una por línea. Si el archivo no existe o falta una clave
 
 **Aviso de reuniones.** Con `aviso_reuniones=si`, antes de transcribir una reunión o llamada con otras personas, una sola vez por archivo: recordarle al usuario en una línea que grabar o transcribir reuniones de trabajo puede exigir autorización de la empresa y consentimiento de los participantes, incluso con un modelo local, y que Teams tiene su propia transcripción. Después hacer lo que el usuario decida. Videos propios, públicos, cursos y notas de voz: sin aviso. Con `aviso_reuniones=no`, no decir nada.
 
-**Calidad.** Medido sobre el mismo audio real (13 min, español de Costa Rica, 2026-09-21):
+**Calidad.** Medido sobre un mismo audio real de 13 min en español (Whisper turbo + pyannote contra Scribe; el camino con Parakeet Ultra está medido en `local.md`, B.6):
 
 | | Local (whisper + pyannote) | Scribe v2 |
 |---|---|---|
@@ -169,7 +171,7 @@ Transcribir y separar pasan en la misma llamada. **No hay un paso de diarizació
 
 **Pasarlo solo cuando el número es un hecho, no una corazonada. Si hay duda, omitirlo.**
 
-Esto es al revés que en el camino local, donde forzar el número casi siempre ayuda. Medido sobre el mismo audio de 13 minutos (2026-09-21):
+Esto es al revés que en el camino local, donde forzar el número casi siempre ayuda. Medido sobre el mismo audio de 13 minutos:
 
 | | Turnos | Turno más largo | Resultado |
 |---|---|---|---|
@@ -189,7 +191,7 @@ La salida trae etiquetas anónimas (`speaker_0`, `speaker_1`). Leer los primeros
 
 ### A.5 — entregar
 
-El archivo queda junto al original, y se le pasa al usuario con `SendUserFile` o como link markdown. Nunca pegar la transcripción entera en el chat.
+El archivo queda junto al original, y se le pasa al usuario como link markdown (o con `SendUserFile` si la herramienta existe). Nunca pegar la transcripción entera en el chat.
 
 ### A.6 — cuando falla
 
@@ -200,18 +202,24 @@ El archivo queda junto al original, y se le pasa al usuario con `SendUserFile` o
 
 Archivos de más de 40 MB: el script extrae audio mono 16 kHz antes de subir. Pasa solo, no hay que hacer nada.
 
-## Camino B — local con mlx_whisper (default sin ajustes)
+## Camino B — local: Parakeet Ultra + pyannote (default sin ajustes)
 
-Gratis, offline, el audio nunca sale de la máquina. Más lento y menos preciso que Scribe en audio con ruido.
+Gratis, offline, el audio nunca sale de la máquina. Texto con Parakeet Ultra (`fluidaudiocli`), hablantes con pyannote, y Whisper (mlx_whisper) de respaldo.
 
-**El camino local requiere instalación previa** (mlx_whisper, y pyannote con token de Hugging Face para hablantes). Si `command -v mlx_whisper` no encuentra nada, decirle al usuario que no está instalado y ofrecer instalarlo (`uv tool install mlx-whisper --python 3.12`, o `instalar.sh transcribir` si el instalador del kit está en la máquina). No instalar sin que lo pida.
+**El camino local requiere instalación previa**: `fluidaudiocli` (Parakeet, se compila una vez), pyannote con token de Hugging Face para hablantes y, de respaldo, mlx_whisper. Si `command -v fluidaudiocli` no encuentra nada, decirle al usuario que no está instalado y ofrecer instalarlo (los pasos de B.6 en `local.md`); mientras tanto usar Whisper (`uv tool install mlx-whisper --python 3.12`). No instalar sin que lo pida.
 
-**Antes de correr nada, leer `local.md` completo** (mismo folder): instalación, elección de idioma, comando, diarización con pyannote, el camino opcional Parakeet Ultra (B.6) y los errores ya diagnosticados.
+Respaldos, siempre avisando en una línea qué se cambió y por qué:
+
+- Sin `fluidaudiocli`, o `transcripcion_local=whisper`, o un idioma que Parakeet no cubre (25 idiomas europeos, español e inglés incluidos), o un resultado que sale mal → Whisper turbo.
+- Sin token de Hugging Face, o `hablantes_local=fluidaudio` → `diarize.py --engine fluidaudio` (no pide token, menos preciso).
+- Spanglish: Parakeet, pero sin medir todavía (ver B.6); si el resultado parece flojo, probar Whisper sin `--language`.
+
+**Antes de correr nada, leer `local.md` completo** (mismo folder): instalación, elección de idioma, comando, diarización con pyannote, Parakeet Ultra (B.6) y los errores ya diagnosticados.
 
 ## Archivos de este skill
 
 | Archivo | Qué es |
 |---|---|
 | `scribe.py` | Motor de Scribe. Lo usa este skill. |
-| `local.md` | Camino B completo (mlx_whisper, pyannote y Parakeet Ultra opcional). Se lee solo si toca el camino local. |
+| `local.md` | Camino B completo (Parakeet Ultra, pyannote y Whisper de respaldo). Se lee solo si toca el camino local. |
 | `diarize.py` | Diarización local y fusión con la transcripción. Solo Camino B. |

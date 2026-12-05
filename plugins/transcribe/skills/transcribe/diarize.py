@@ -275,7 +275,7 @@ def main() -> int:
     token = find_token() if args.engine == "pyannote" else None
     if args.engine == "pyannote" and not token:
         print("ERROR: no se encontró el token de Hugging Face (HF_TOKEN ni ~/.zshrc ni "
-              "`hf auth login`). Ver local.md, paso B.5.", file=sys.stderr)
+              "`hf auth login`). Ver local.md, paso B.5. Sin token: repetir con --engine fluidaudio.", file=sys.stderr)
         return 1
     if not args.audio.exists():
         print(f"ERROR: no existe {args.audio}", file=sys.stderr)

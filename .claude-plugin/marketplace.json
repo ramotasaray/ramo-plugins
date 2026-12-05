@@ -4,12 +4,12 @@
     "name": "Daniel Ramírez"
   },
   "metadata": {
-    "description": "Skills de Ramo: transcripción con ElevenLabs Scribe, /watch para preguntarle cosas a un video y /versiones para armar mensajes en tres largos."
+    "description": "Skills de Ramo: transcripción local o con ElevenLabs Scribe, /watch para preguntarle cosas a un video y /versiones para armar mensajes en tres largos."
   },
   "plugins": [
     {
       "name": "transcribe",
-      "description": "Transcribe audio o video a texto con separación de hablantes (ElevenLabs Scribe v2).",
+      "description": "Transcribe audio o video a texto con separación de hablantes. Local por defecto (Parakeet Ultra + pyannote); ElevenLabs Scribe v2 opcional con tu llave.",
       "source": "./plugins/transcribe",
       "category": "productivity"
     },

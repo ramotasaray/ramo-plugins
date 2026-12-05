@@ -1,7 +1,13 @@
-# Transcribe — Camino B, local con mlx_whisper
+# Transcribe — Camino B, local
 
 > Se llega acá desde `SKILL.md`, es el camino por defecto sin ajustes (ver "Elegir motor"). Gratis,
-> offline, el audio nunca sale de la máquina. Más lento y menos preciso en audio con ruido.
+> offline, el audio nunca sale de la máquina.
+
+**Orden por defecto: Parakeet Ultra para el texto (B.6) y pyannote para los hablantes (B.5).** Whisper
+(B.0 a B.4) es el respaldo: se usa si falta `fluidaudiocli`, si el ajuste `transcripcion_local=whisper`,
+si el idioma no es de los 25 que cubre Parakeet o si el resultado sale mal. Sin token de Hugging Face,
+los hablantes salen con FluidAudio (`diarize.py --engine fluidaudio`). Los pasos B.0 a B.4 describen
+Whisper; saltar a B.6 para el camino por defecto.
 
 ### B.0 — verificar instalación
 
@@ -78,7 +84,14 @@ El output queda como `ARCHIVO.txt` en `--output-dir`.
 
 Whisper **no** identifica quién habla: eso lo hace un modelo aparte. Acá se usa `pyannote/speaker-diarization-community-1` corriendo local.
 
-Es opcional y se instala aparte con `instalar.sh hablantes` (instalador del kit), en `~/.local/share/transcribe/pyannote-env`. Verificar:
+Se instala aparte, en un entorno propio (requiere `uv`: `brew install uv`):
+
+```bash
+uv venv --python 3.12 ~/.local/share/transcribe/pyannote-env
+uv pip install --python ~/.local/share/transcribe/pyannote-env/bin/python "pyannote.audio==4.0.7"
+```
+
+Verificar:
 
 ```bash
 ~/.local/share/transcribe/pyannote-env/bin/python -c "import pyannote.audio; print(pyannote.audio.__version__)"
@@ -160,11 +173,11 @@ Rendimiento medido (MacBook Air M2, audio real de 26 min en español, 3 hablante
 
 O sea ~10x tiempo real: la diarización tarda cerca del doble que la transcripción, no mucho más. La nota vieja de "aproximadamente lo mismo que dura el audio" era de cuando corría en CPU pura; con MPS activo es bastante más rápido. Para un audio de una hora, contar unos 10 minutos entre las dos etapas.
 
-### B.6 (opcional) — Parakeet Ultra vía FluidAudio
+### B.6 — Parakeet Ultra vía FluidAudio
 
-Alternativa local, sin token y mucho más rápida que Whisper. **No es el default**: no se puede forzar el idioma y falta probarla en spanglish real (ver "Medido" abajo).
+**Es el motor de texto por defecto del camino local**: sin token y mucho más rápido que Whisper. Limitaciones: no se puede forzar el idioma y falta probarlo en spanglish real (ver "Medido" abajo); en esos casos, Whisper.
 
-**Instalar** (compila una vez, ~5 min; `instalar.sh parakeet` del kit lo hace; a mano: clonar FluidAudio en el tag `v0.18.5` y `swift build -c release --product fluidaudiocli`): CLI `fluidaudiocli` de FluidAudio (Apache-2.0), macOS 14+, herramientas de Apple. Los modelos se bajan solos de Hugging Face la primera vez, sin token.
+**Instalar** (compila una vez, ~5 min; necesita `xcode-select --install`): `git clone --depth 1 --branch v0.18.5 https://github.com/FluidInference/FluidAudio.git`, dentro de la carpeta `swift build -c release --product fluidaudiocli` y `mkdir -p ~/.local/bin && cp .build/release/fluidaudiocli ~/.local/bin/` (con `~/.local/bin` en el PATH): CLI `fluidaudiocli` de FluidAudio (Apache-2.0), macOS 14+, herramientas de Apple. Los modelos se bajan solos de Hugging Face la primera vez, sin token.
 
 ```bash
 fluidaudiocli transcribe "AUDIO.wav" --model-version ultra --output-json DIR/ARCHIVO.json
@@ -183,7 +196,7 @@ fluidaudiocli transcribe "AUDIO.wav" --model-version ultra --output-json DIR/ARC
 | Diferencia de palabras contra Scribe (referencia imperfecta, menos es mejor) | 27,1% | **24,3%** | 30,2% |
 | Inglés, 5,6 min: diferencia entre motores | 1,7-3,7% | | |
 
-Spanglish: **sin probar**, no hay en la Mac un audio real que mezcle los dos idiomas (el clip de prueba resultó ser todo inglés). Hasta compararlo con uno, Whisper sigue siendo el default para spanglish.
+Spanglish: **sin probar**, no hay en la Mac un audio real que mezcle los dos idiomas (el clip de prueba resultó ser todo inglés). Hasta compararlo con uno, si el resultado en spanglish parece flojo, probar Whisper (sin `--language`).
 
 ### Diarización con FluidAudio (sin token)
 
@@ -201,15 +214,15 @@ Conclusión: FluidAudio es ~20 veces más rápido y no pide token, pero acertó 
 
 ### Modelos locales
 
-`large-v3-turbo` es el default correcto: ~1.6 GB, la mejor calidad multilingüe disponible por su costo de cómputo. Alternativas solo si hay razón:
+`large-v3-turbo` es el modelo de Whisper correcto: ~1.6 GB, la mejor calidad multilingüe disponible por su costo de cómputo. Alternativas solo si hay razón:
 
 | Modelo | Cuándo |
 |---|---|
-| `mlx-community/whisper-large-v3-turbo` | **Default.** Todo. |
+| `mlx-community/whisper-large-v3-turbo` | **Whisper por defecto** (el respaldo de Parakeet). Todo. |
 | `mlx-community/whisper-large-v3-mlx` | Audio muy difícil (ruido fuerte, acentos marcados, code-switching pesado). ~3 GB, ~3x más lento, algo mejor en multilingüe. |
 | `mlx-community/whisper-medium-mlx` | Nunca. Turbo es mejor y más rápido. |
 
-**Revisado el 2026-12-04.** Whisper turbo sigue siendo el default. La nota anterior (Parakeet en MLX es solo inglés) estaba desactualizada: `nvidia/parakeet-tdt-0.6b-v3` cubre 25 idiomas europeos, español incluido, y `moondream/parakeet-ultra` (fine-tune de v3, CC-BY-4.0, sin token) baja WER FLEURS-es de 3,12 a 2,72 según su ficha. La única medición independiente (FluidAudio) es solo de inglés y también mejora. Parakeet no deja forzar el idioma. Corre en Mac vía FluidAudio, ver **B.6**. **No usar el port MLX de terceros `pisar/parakeet-ultra-mlx`**: no reprodujo la mejora.
+**Revisado el 2026-12-05.** Parakeet Ultra pasó a ser el default del camino local (por velocidad y calidad medidas); Whisper turbo es el respaldo. La nota anterior (Parakeet en MLX es solo inglés) estaba desactualizada: `nvidia/parakeet-tdt-0.6b-v3` cubre 25 idiomas europeos, español incluido, y `moondream/parakeet-ultra` (fine-tune de v3, CC-BY-4.0, sin token) baja WER FLEURS-es de 3,12 a 2,72 según su ficha. La única medición independiente (FluidAudio) es solo de inglés y también mejora. Parakeet no deja forzar el idioma. Corre en Mac vía FluidAudio, ver **B.6**. **No usar el port MLX de terceros `pisar/parakeet-ultra-mlx`**: no reprodujo la mejora.
 
 Los modelos se cachean en `~/.cache/huggingface/`. La primera corrida de un modelo nuevo baja los pesos (2-3 min); después arranca en ~1.5 s.
 

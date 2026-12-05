@@ -2,7 +2,7 @@
 
 Marketplace de Claude Code con tres plugins:
 
-- **transcribe**: audio o video a texto, con separación de hablantes (ElevenLabs Scribe v2). Necesita `ELEVENLABS_API_KEY` en `~/.config/elevenlabs/config`.
+- **transcribe**: audio o video a texto, con separación de hablantes. Local por defecto (Parakeet Ultra + pyannote); ElevenLabs Scribe v2 es opcional con tu propia llave. Guía: [plugins/transcribe/INSTALAR.md](plugins/transcribe/INSTALAR.md).
 - **watch**: preguntarle cosas a un video. Es el plugin de [bradautomates/claude-video](https://github.com/bradautomates/claude-video), listado acá para instalar todo de una vez.
 - **versiones**: arma un mensaje en tres largos y lo muestra en una página para elegir, editar y copiar; opcional, envío programado por Gmail. Guía: [plugins/versiones/INSTALAR.md](plugins/versiones/INSTALAR.md).
 

@@ -12,6 +12,10 @@ Instálame el plugin versiones: corre `claude plugin marketplace add ramotasaray
 
 Cierra Claude Code y vuelve a abrirlo.
 
+## Requisitos
+
+Necesitas Claude con la herramienta de Artifacts (páginas publicadas) y su base de datos. El envío programado funciona solo en Mac.
+
 ## 2. Primer uso
 
 Escribe `/versiones` y pega el mensaje al que quieres responder, o di qué quieres escribir. La primera vez te pregunta tu nombre, tu correo y si quieres envío programado. Puedes contestar que no por ahora y activarlo después.
