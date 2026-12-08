@@ -21,7 +21,7 @@ Copiá este archivo a `~/.claude/product-pick-datos/ajustes.md` y cambiá los va
 
 - exoneracion_sales_tax: no          # sí si la bodega tiene certificado DR-14 FAA
 - certificado_vence: (AAAA-MM-DD)
-- carta: (nombre del PDF en ~/.claude/product-pick-datos/, para mandarle a la tienda)
+- carta: (opcional: nombre del PDF en ~/.claude/product-pick-datos/, para mandarle a la tienda)
 
 ## Tiendas locales
 

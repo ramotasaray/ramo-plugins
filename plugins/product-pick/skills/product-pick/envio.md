@@ -18,7 +18,7 @@ Redondeo (salvo que los ajustes digan otra cosa):
 
 Leer `exoneracion_sales_tax` en los ajustes.
 
-- **Con certificado vigente** (la bodega del casillero es una dirección de forwarding agent certificada por Florida, formulario DR-14 FAA, y hoy es antes de la fecha de vencimiento de los ajustes): calcular los totales importados SIN sales tax. El certificado le permite a la tienda no cobrar el tax, pero la tienda decide si lo acepta. Si una tienda cobra sales tax en el checkout, decir en Flags: `<tienda> cobra sales tax: pedir exoneración mandando la carta del casillero (<archivo de la carta según los ajustes>).`
+- **Con certificado vigente** (la bodega del casillero es una dirección de forwarding agent certificada por Florida, formulario DR-14 FAA, y hoy es antes de la fecha de vencimiento de los ajustes): calcular los totales importados SIN sales tax. El certificado le permite a la tienda no cobrar el tax, pero la tienda decide si lo acepta. Si una tienda cobra sales tax en el checkout, decir en Flags: `<tienda> cobra sales tax: pedir exoneración con la carta del casillero (<archivo según los ajustes>).` Si los ajustes no nombran una carta: `<tienda> cobra sales tax: pedirle al casillero su certificado de exoneración.`
 - **Certificado vencido**: preguntarle al usuario si el casillero lo renovó antes de seguir calculando sin tax.
 - **Sin certificado o sin dato**: calcular sin sales tax (Amazon y la mayoría de tiendas no lo cobran al enviar a una bodega de exportación) y, si la página muestra tax, sumarlo y decirlo en Flags.
 
