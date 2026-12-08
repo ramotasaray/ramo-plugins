@@ -1,0 +1,9 @@
+{
+  "name": "product-pick",
+  "description": "Compara productos (o los busca a partir de una descripción) y elige el mejor por value-for-money sobre el costo puesto en tu casa en Costa Rica: precio + flete del casillero en Miami, o envío de tienda local.",
+  "author": {
+    "name": "Daniel Ramírez"
+  },
+  "license": "MIT",
+  "version": "1.0.0"
+}

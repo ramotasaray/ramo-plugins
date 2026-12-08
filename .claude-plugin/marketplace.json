@@ -4,7 +4,7 @@
     "name": "Daniel Ramírez"
   },
   "metadata": {
-    "description": "Skills de Ramo: transcripción local o con ElevenLabs Scribe, /watch para preguntarle cosas a un video, /versiones para armar mensajes en tres largos y /session-handoff para retomar una sesión sin perder contexto."
+    "description": "Skills de Ramo: transcripción local o con ElevenLabs Scribe, /watch para preguntarle cosas a un video, /versiones para armar mensajes en tres largos, /session-handoff para retomar una sesión sin perder contexto y /product-pick para elegir qué comprar desde Costa Rica."
   },
   "plugins": [
     {
@@ -33,6 +33,12 @@
       "name": "session-handoff",
       "description": "Cierra una sesión con un resumen en un solo bloque para que un agente nuevo retome sin perder contexto.",
       "source": "./plugins/session-handoff",
+      "category": "productivity"
+    },
+    {
+      "name": "product-pick",
+      "description": "Compara productos o los busca desde una descripción y elige el mejor por value-for-money sobre el costo puesto en tu casa en Costa Rica (casillero en Miami o tienda local).",
+      "source": "./plugins/product-pick",
       "category": "productivity"
     }
   ]
