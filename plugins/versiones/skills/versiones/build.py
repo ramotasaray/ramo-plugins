@@ -264,7 +264,7 @@ def main():
                   ("   opcional" if s["opcional"] else ""))
         if msg["adjuntos"]:
             print("    adjuntos: " + ", ".join(a["nombre"] for a in msg["adjuntos"]) +
-                  "   (la pagina solo los lista)")
+                  "   (Copiar los muestra en Finder: revelar.py)")
     print("    rutas en la base:")
     for msg in d["mensajes"]:
         base = "drafts/" + d["draftId"] if msg["id"] == SOLO \

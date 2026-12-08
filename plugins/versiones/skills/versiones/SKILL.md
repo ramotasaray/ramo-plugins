@@ -123,6 +123,7 @@ Aplican a las tres columnas, salvo que `preferencias.md` diga otra cosa.
   build.py        inyecta el draft.json y parte la página en tres archivos publicables
   contrato.py     valida el draft.json (lo usa build.py)
   destinatarios.py  "responder a todos" de un hilo de Gmail, y --check antes de enviar
+  revelar.py      muestra en Finder los adjuntos de un mensaje, ya seleccionados (aviso "adjuntos")
   agendar.py      programa el envío de un .eml con launchd (sin agente, sin tokens)
   gate.py         mira un hilo de Gmail y dice si el seguimiento todavía hace falta
   registro.py     guarda en registro.jsonl lo que el usuario eligió, editó y anotó. Se llama en
@@ -304,6 +305,8 @@ Reglas del contrato:
   2026-10-08 un correo salió sin la clienta en copia por armarlo a mano.
 - Los marcadores (`{LINK}`) sustituyen URLs largas: las tarjetas muestran `vista`, el texto
   final lleva `valor`. `marcadores`, `adjuntos` y `destino` son opcionales.
+  Un adjunto que no está en `cwd` lleva además `"ruta"` con su ruta absoluta: la usa
+  `revelar.py` para mostrarlo en Finder.
 - **Markdown**: `**negrita**`, `*cursiva*`, `` `código` ``, `~~tachado~~`, `- viñeta` y
   `1. numerada` se escriben en el `text` y la página los muestra aplicados. Usalos solo si el
   mensaje los gana de verdad. Un correo transaccional rara vez necesita negrita.
@@ -421,6 +424,7 @@ enviado a Claude, con un texto de una línea así:
 [versiones] cambios · draft=<draftId> · msg=<mid> · <tab>
 [versiones] envio ahora|programado|claude · draft=<draftId> · ...
 [versiones] reagendar · draft=<draftId> · ...
+[versiones] adjuntos · draft=<draftId> · msg=<mid> · pedido=<ts> · <tab>
 ```
 
 **El aviso le llega a TODAS las sesiones que publicaron la página**, no solo a la tuya (lo dice
@@ -478,7 +482,9 @@ en segundos. La primera vez, el navegador le pide permiso para comentar.
   dejar escrito cuándo querés que salga. El que manda es este lado.
 - **Gmail no tiene envío programado por API.** El botón de la interfaz no existe como campo en
   `messages.send`. Por eso el agendado va por launchd, y solo en Mac.
-- **Los adjuntos no entran a la herramienta.** Solo se listan.
+- **Los adjuntos no entran a la herramienta.** Solo se listan. Al apretar Copiar, la página pide
+  el aviso `adjuntos` y vos los mostrás en Finder (ENVIO.md, paso 10); la página no puede abrir
+  Finder sola porque claude.ai bloquea los links que no son web.
 - No decide si el mensaje debe existir ni a quién va.
 - No decide la voz: decide el largo. Es para modo transaccional. Si el usuario tiene una skill
   de voz propia y el texto es de autor o persuasivo, primero esa skill.

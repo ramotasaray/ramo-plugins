@@ -266,6 +266,7 @@ textarea::placeholder{color:var(--text-tertiary)}
 .attach ul{margin:0;padding-left:1.1em}
 .attach .why{color:var(--text-tertiary)}
 .attach .foot{margin:var(--space-2) 0 0;color:var(--text-tertiary)}
+.attach .foot.is-bad{color:var(--warn)}
 .general{margin-top:var(--space-8)}
 .general label{display:block;font-size:var(--text-meta-size);font-weight:600;margin-bottom:2px}
 .general p{margin:0 0 var(--space-2);font-size:var(--text-meta-size);color:var(--text-secondary)}
@@ -424,7 +425,7 @@ textarea::placeholder{color:var(--text-tertiary)}
     <div class="attach" id="attach" hidden>
       <h3>Adjuntos</h3>
       <ul id="attach-list"></ul>
-      <p class="foot">Los adjuntos no pasan por esta página. Claude los pone al armar el envío.</p>
+      <p class="foot" id="attach-foot">Los adjuntos no pasan por esta página. Al apretar Copiar, Claude te los muestra en Finder para arrastrarlos.</p>
     </div>
     <div class="general">
       <label for="nota-general">Nota general para Claude</label>
@@ -1090,6 +1091,7 @@ textarea::placeholder{color:var(--text-tertiary)}
           existe[m.id] = snap.exists;
           if(!snap.exists) return;
           var d = snap.data() || {};
+          verFinder(m.id, d.finder);
           if(d.rev && d.rev !== DRAFT.rev && primeraLectura[m.id]) return;
           var g = general[m.id];
           if(!(m.id === activo && document.activeElement === taGeneral) &&
@@ -1949,6 +1951,58 @@ textarea::placeholder{color:var(--text-tertiary)}
       }
       attachList.appendChild(li);
     });
+    pintarPie();
+  }
+
+  /* Copiar con adjuntos abre Finder con los archivos seleccionados. La pagina no puede
+     hacerlo sola: claude.ai bloquea los links que no son web (revelar://, file://), probado
+     el 2026-12-08. Toca el timbre, la sesion que armo el borrador corre revelar.py y escribe
+     `finder` en el doc del mensaje con el mismo `pedido`. Sin respuesta en ESPERA_FINDER, la
+     sesion no esta activa y solo se avisa. Va aunque el borrador sea de prueba: mostrar
+     archivos no manda nada. */
+  var ESPERA_FINDER = 60000, finderPedido = {}, finderTimer = {}, finderEstado = {};
+  var attachFoot = document.getElementById("attach-foot");
+  var FOOT_BASE = attachFoot.textContent;
+  function pintarPie(){
+    var e = finderEstado[activo];
+    attachFoot.textContent = e ? e.txt : FOOT_BASE;
+    attachFoot.className = "foot" + (e && e.malo ? " is-bad" : "");
+  }
+  function estadoFinder(mid, txt, malo){
+    finderEstado[mid] = {txt: txt, malo: !!malo};
+    if(mid === activo) pintarPie();
+  }
+  function pedirFinder(mid){
+    var ts = new Date().toISOString();
+    finderPedido[mid] = ts;
+    clearTimeout(finderTimer[mid]);
+    estadoFinder(mid, "Pidiéndole a Claude que abra los adjuntos en Finder…");
+    var sinSesion = function(){
+      clearTimeout(finderTimer[mid]);
+      if(finderPedido[mid] !== ts) return;
+      estadoFinder(mid, "La sesión de Claude que armó este borrador no está activa: no pude abrir Finder.", true);
+    };
+    finderTimer[mid] = setTimeout(sinSesion, ESPERA_FINDER);
+    if(!(window.claude && typeof window.claude.use === "function")) return sinSesion();
+    window.claude.use("comments").then(function(cm){
+      if(!cm || typeof cm.canSendToClaude !== "function") return false;
+      return cm.canSendToClaude().then(function(st){
+        if(st !== "available") return false;
+        return cm.anchorFor(document.getElementById("titulo")).then(function(anchor){
+          var txt = "[versiones] adjuntos · draft=" + DRAFT.draftId +
+                    (mid !== SOLO ? " · msg=" + mid : "") + " · pedido=" + ts + " · " + (DRAFT.tab || "");
+          return cm.sendToClaude({anchor: anchor, text: txt}).then(function(){ return true; });
+        });
+      });
+    }).then(function(enviado){ if(!enviado) sinSesion(); }, sinSesion);
+  }
+  function verFinder(mid, f){
+    if(!f || typeof f !== "object" || !finderPedido[mid] || f.pedido !== finderPedido[mid]) return;
+    clearTimeout(finderTimer[mid]);
+    var abiertos = f.abiertos || [], faltan = f.faltan || [];
+    var txt = abiertos.length ? "Abiertos en Finder · " + hora() + "." : "";
+    if(faltan.length) txt += (txt ? " " : "") + "No encontré: " + faltan.join(", ") + ".";
+    estadoFinder(mid, txt || "No hay adjuntos que abrir.", !!faltan.length);
   }
 
   var taGeneral = document.getElementById("nota-general");
@@ -2624,6 +2678,7 @@ textarea::placeholder{color:var(--text-tertiary)}
     }catch(err){ seleccionar(listo); }
     /* Si hay notas sin atender, copiar solo copia: mandan las notas. */
     if(!C().manda && !pendientes(activo)) marcarCopiado(txt);
+    if((MSG().adjuntos || []).length) pedirFinder(activo);
   });
 
   function seleccionar(listo){

@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
-CLIS = ("build.py", "agendar.py", "config.py")
+CLIS = ("build.py", "agendar.py", "config.py", "revelar.py")
 BUILTIN = {"-h", "--help"}
 
 RE_FLAG = re.compile(r"(?<![\w-])(--?[A-Za-z][\w-]*)")

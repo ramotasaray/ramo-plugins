@@ -315,6 +315,26 @@ ArtifactData action:"update" url:<URL>
 Si el mensaje es de un hilo y quedan más, decile al usuario cuál sigue: la página ya le muestra el
 botón "Siguiente mensaje".
 
+### 10. Aviso `adjuntos`: mostrarlos en Finder
+
+Llega `[versiones] adjuntos · draft=<draftId> · msg=<mid> · pedido=<ts>` cuando el usuario apretó
+**Copiar** en un mensaje con adjuntos: va a pegar el texto en WhatsApp, Teams o un formulario y
+necesita arrastrar los archivos. Aplica la regla de dueño del paso 5 de `SKILL.md`: si el
+`draftId` no es tuyo, ignoralo entero. Si es tuyo, en este orden y sin preguntar nada:
+
+```
+python3 <skill>/revelar.py <datos>/drafts/<draftId>/draft.json --msg <mid> --pedido <ts>
+ArtifactData action:"update" url:<URL> collection:"drafts[/<draftId>/mensajes]" doc_id:"<id>"
+  data:{"finder": <la línea JSON que imprimió revelar.py, tal cual>}
+```
+
+- Sin `msg=` en el aviso (mensaje suelto), omití `--msg` y el doc es `drafts/<draftId>`.
+- **La página espera ese `finder` 60 segundos.** Si no llega, le dice al usuario que la sesión no
+  está activa. Por eso no leas la base ni hagas otra cosa antes de esos dos pasos.
+- Si `faltan` no viene vacío, la página ya le muestra cuáles. En el chat, una línea:
+  `No encontré <nombres> en <cwd>`. Si no falta nada, no escribas nada en el chat.
+- El mismo clic también escribió `envio` (paso 9, "el resto"): cerralo después, como siempre.
+
 ### Armar el .eml
 
 Reglas mínimas para que el correo llegue bien. Si el usuario tiene `reglas_gmail`, esas suman.
