@@ -26,5 +26,5 @@ Copiá este archivo a `~/.claude/product-pick-datos/ajustes.md` y cambiá los va
 ## Tiendas locales
 
 - orden_preferencia: PriceSmart, EPA, Novex, Automercado, Pequeño Mundo, Walmart CR
-- no_usar: (tiendas que no querés ver)
+- no_usar: (tiendas que no querés ver; las especializadas por tipo de producto ya las busca la skill)
 - PriceSmart: cashback 0%, garantía 1 año en tienda    # poné el cashback de tu membresía si tenés

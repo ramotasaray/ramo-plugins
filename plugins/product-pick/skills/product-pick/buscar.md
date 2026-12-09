@@ -76,7 +76,20 @@ Elegir regiones según el producto. No buscar en todas siempre.
 |---|---|---|
 | **EE. UU.** (va al casillero de Miami) | Amazon, Walmart, Best Buy, Target, B&H (foto y electrónica), Home Depot (herramientas), tienda oficial del fabricante, eBay (solo nuevo y vendedor con ≥98% positivo) | Casi siempre. Es la referencia de precio. |
 | **China** (va al casillero de Miami) | AliExpress (vendedor con ≥95% positivo y ≥1.000 ventas), Temu | Accesorios, repuestos, cables, genéricos y gadgets baratos, donde el ahorro compensa la espera. Nunca para electrónica de marca (riesgo de falsificación) ni para lo que se usa en el cuerpo o con comida si no tiene certificación. |
-| **Costa Rica** (envío a domicilio o retiro) | En el orden de preferencia de los ajustes del usuario (sección Tiendas locales). Si los ajustes no dan orden: PriceSmart, EPA, Novex, Automercado, Pequeño Mundo, Walmart CR. Además: tienda oficial de la marca en CR. Solo electrónica y computación: Extremetech, Intelec. No usar las tiendas de `no_usar` en los ajustes. | Productos grandes o pesados (el flete los encarece), productos con garantía local importante (electrodomésticos grandes), y cuando el usuario tiene apuro. |
+| **Costa Rica** (envío a domicilio o retiro) | Las tiendas generales del orden de preferencia de los ajustes del usuario (sección Tiendas locales; si los ajustes no dan orden: PriceSmart, EPA, Novex, Automercado, Pequeño Mundo, Walmart CR), MÁS las tiendas especializadas del tipo de producto (tabla siguiente), MÁS la tienda oficial de la marca en CR. No usar las tiendas de `no_usar` en los ajustes. | Productos grandes o pesados (el flete los encarece), productos con garantía local importante (electrodomésticos grandes), y cuando el usuario tiene apuro. |
+
+### Tiendas de Costa Rica según el tipo de producto
+
+Las tiendas generales no cubren todo. Antes de buscar en Costa Rica, clasificar el producto y sumar las tiendas especializadas de su fila. Buscar en máximo 4 tiendas de Costa Rica por producto: primero las especializadas, después las generales en el orden de preferencia.
+
+| Tipo de producto | Tiendas especializadas |
+|---|---|
+| Electrodomésticos grandes y pequeños (refrigeradoras, lavadoras, cocinas, aires, freidoras, licuadoras), TV y audio | Gollo, Importadora Monge, tienda oficial de la marca en CR |
+| Computación, celulares, componentes, gaming | Extremetech, Intelec, Gollo, Importadora Monge |
+| Herramientas, ferretería, construcción, jardín | EPA, Novex, El Lagar, Construplaza |
+| Otro tipo (bebé, mascotas, deporte, belleza, oficina, autos, instrumentos...) | Ninguna fija: descubrirlas (abajo) |
+
+**Descubrir tiendas para un tipo que no está en la tabla** (o cuando las de la fila no tienen el producto): una sola `WebSearch` con `tienda <tipo de producto> Costa Rica en línea` y otra con `"<marca modelo>" Costa Rica precio ₡` si ya hay modelo. Quedarse con 1-2 tiendas que tengan tienda en línea con precio en colones y dominio `.cr` o sección Costa Rica. Descartar marketplaces de usuarios (Facebook Marketplace, Encuentra24, Crautos) salvo que el usuario pida usados. Para buscar adentro de una tienda descubierta: traer `<dominio>/search?q={q}` o el buscador que muestre la página principal; si llega sin productos, buscar `site:<dominio> <modelo>` con WebSearch. Nombrar en Flags las tiendas descubiertas: `tienda local encontrada por búsqueda: <tienda>`.
 
 ### Buscar en tiendas de Costa Rica
 
