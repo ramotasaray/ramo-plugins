@@ -167,7 +167,9 @@ Cada criterio: 0-10. Score final = `round(sum(score_i × peso_i) × 10)` → 0-1
 
 ### Paso 9: Output
 
-Markdown, español, sin emojis, sin em-dashes dentro de oraciones:
+Markdown, español, sin emojis, sin em-dashes dentro de oraciones.
+
+**Todo producto nombrado en el output lleva su URL**: top pick, runner-up, restantes, filas de la tabla, Flags y Descartados. Si un producto no tiene URL, escribir `sin link` en vez de omitirlo.
 
 ```
 ## <familia del producto> (<N> opciones)
@@ -182,12 +184,13 @@ Markdown, español, sin emojis, sin em-dashes dentro de oraciones:
 - Considerá este si: <condición específica>
 - Dónde: <tienda> · <URL>
 
-[Si N>3: una línea + score por cada uno restante]
+[Si N>3: una línea por cada uno restante: <Marca Modelo> · Score <Z>/100 · <costo en casa> · <URL>]
 
 ### Tabla comparativa
 
 | Producto | Tienda | Precio | Flete/envío | Total en casa | Llega | Rating (#rev) | Value | Fit | Trust | Quality | Pract. | Score |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| [<Marca Modelo>](<URL>) | ... |
 
 ### Flags
 - [Solo si aplica] <Producto>: <43> reviews → incertidumbre.
@@ -197,7 +200,7 @@ Markdown, español, sin emojis, sin em-dashes dentro de oraciones:
 - [Solo si no hay ajustes] Tarifas del casillero de ejemplo: el flete puede variar.
 
 ### Descartados
-- <Producto>: <razón>
+- <Producto>: <razón> · <URL>
 
 [Solo si hay tienda de CR en el set] Tipo de cambio usado: ₡<X> por dólar.
 ```
