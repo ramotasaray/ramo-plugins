@@ -166,28 +166,16 @@ def diarize(wav: Path, token: str, speakers: int | None,
 def load_segments(path: Path) -> list[dict]:
     """Devuelve segmentos {start, end, text} desde un JSON de mlx_whisper o de FluidAudio.
 
-    FluidAudio solo entrega palabras con tiempos: se agrupan en frases cortando en una
-    pausa mayor a PAUSA_S o en puntuación final con la frase ya larga.
+    FluidAudio entrega palabras con tiempos y cada palabra queda como su propio segmento, así
+    `merge` le pone hablante a cada una. Agrupar antes en frases pegaba las respuestas cortas
+    ("sí, claro") al turno del otro (medido el 2026-12-14, ver local.md, B.6).
     """
     data = json.loads(path.read_text())
     if "segments" in data:  # mlx_whisper
         return [{"start": s["start"], "end": s["end"], "text": s["text"]} for s in data["segments"]]
     if "wordTimings" in data:  # fluidaudiocli transcribe
-        PAUSA_S, MIN_PALABRAS = 0.8, 6
-        segs: list[dict] = []
-        cur: list[dict] = []
-        for w in data["wordTimings"]:
-            if cur and w["startTime"] - cur[-1]["endTime"] > PAUSA_S:
-                segs.append(cur)
-                cur = []
-            cur.append(w)
-            if len(cur) >= MIN_PALABRAS and w["word"].rstrip().endswith((".", "?", "!")):
-                segs.append(cur)
-                cur = []
-        if cur:
-            segs.append(cur)
-        return [{"start": g[0]["startTime"], "end": g[-1]["endTime"],
-                 "text": " ".join(w["word"] for w in g)} for g in segs]
+        return [{"start": w["startTime"], "end": w["endTime"], "text": w["word"]}
+                for w in data["wordTimings"]]
     raise RuntimeError(f"{path}: no es un JSON de mlx_whisper ni de fluidaudiocli transcribe")
 
 

@@ -41,12 +41,13 @@ Esta es la decisión que más afecta el resultado.
 |---|---|
 | Todo en español | `--language es` |
 | Todo en inglés | `--language en` |
-| Spanglish / no sé qué es | **omitir el flag** |
+| No sé qué idioma es, pero es uno solo | **omitir el flag** |
+| Spanglish | **no usar Whisper**: Parakeet (B.6) |
 
 Whisper detecta el idioma una sola vez (primeros 30 s) y lo aplica a todo el archivo: no hay detección por segmento. Consecuencias prácticas:
 
 - **Forzar el idioma correcto siempre gana** cuando el audio es monolingüe. Evita que un tramo de silencio o de ruido haga que el modelo se desvíe.
-- **Para spanglish, omitir `--language`** y dejar que detecte. El modelo transcribe las palabras en inglés dentro de una frase en español razonablemente bien; lo que no hace es cambiar de "modo" a mitad del archivo.
+- **Spanglish: no usar Whisper, ni con `--language` ni sin él.** Elige un idioma y traduce el otro, o se salta frases (medido el 2026-12-14 sin `--language`, ver B.6). Usar Parakeet.
 - Si el audio arranca en un idioma y a los 10 minutos cambia por completo al otro, ningún flag lo resuelve: **cortar el archivo** en los puntos de cambio con `ffmpeg -ss X -to Y` y transcribir cada parte con su idioma.
 
 **Nunca usar `--task translate`** salvo que el usuario pida explícitamente la traducción al inglés. El default (`transcribe`) mantiene el idioma original.
@@ -175,7 +176,7 @@ O sea ~10x tiempo real: la diarización tarda cerca del doble que la transcripci
 
 ### B.6 — Parakeet Ultra vía FluidAudio
 
-**Es el motor de texto por defecto del camino local**: sin token y mucho más rápido que Whisper. Limitaciones: no se puede forzar el idioma y falta probarlo en spanglish real (ver "Medido" abajo); en esos casos, Whisper.
+**Es el motor de texto por defecto del camino local**: sin token y mucho más rápido que Whisper. También es el motor para spanglish (ver "Medido" abajo). Limitación: no se puede forzar el idioma.
 
 **Instalar** (compila una vez, ~5 min; necesita `xcode-select --install`): `git clone --depth 1 --branch v0.18.5 https://github.com/FluidInference/FluidAudio.git`, dentro de la carpeta `swift build -c release --product fluidaudiocli` y `mkdir -p ~/.local/bin && cp .build/release/fluidaudiocli ~/.local/bin/` (con `~/.local/bin` en el PATH): CLI `fluidaudiocli` de FluidAudio (Apache-2.0), macOS 14+, herramientas de Apple. Los modelos se bajan solos de Hugging Face la primera vez, sin token.
 
@@ -186,7 +187,7 @@ fluidaudiocli transcribe "AUDIO.wav" --model-version ultra --output-json DIR/ARC
 - Probado con WAV 16 kHz mono. Para otros formatos, convertir antes: `ffmpeg -i ENTRADA -ar 16000 -ac 1 AUDIO.wav`.
 - `--model-version v3` es el Parakeet sin el fine-tune.
 - El JSON trae `text` y `wordTimings` (`word`, `startTime`, `endTime`, `confidence`). No trae segmentos ni hablantes.
-- Con hablantes: `diarize.py ... --transcript-json DIR/ARCHIVO.json` lo lee directo (agrupa las palabras en frases cortando en pausas de más de 0,8 s).
+- Con hablantes: `diarize.py ... --transcript-json DIR/ARCHIVO.json` lo lee directo y le pone hablante a cada palabra.
 
 **Medido** (MacBook Air M2, 2026-12-04, un solo audio por categoría, no es un benchmark):
 
@@ -196,7 +197,11 @@ fluidaudiocli transcribe "AUDIO.wav" --model-version ultra --output-json DIR/ARC
 | Diferencia de palabras contra Scribe (referencia imperfecta, menos es mejor) | 27,1% | **24,3%** | 30,2% |
 | Inglés, 5,6 min: diferencia entre motores | 1,7-3,7% | | |
 
-Spanglish: **sin probar**, no hay en la Mac un audio real que mezcle los dos idiomas (el clip de prueba resultó ser todo inglés). Hasta compararlo con uno, si el resultado en spanglish parece flojo, probar Whisper (sin `--language`).
+**Spanglish, medido el 2026-12-14** (apertura de un panel, 3 min 21 s, cambia de idioma dentro de la frase). Diferencia de palabras contra Scribe: Parakeet Ultra **2,6%**, Whisper turbo sin `--language` **61,6%**. Whisper tradujo frases enteras del inglés al español y se saltó un bloque. En un podcast en español con entrada en inglés también tradujo la entrada.
+
+**Hablante por palabra y no por frase, medido el 2026-12-14** (podcast de 10 min, 2 personas, contra subtítulos humanos con nombre): asignar la frase entera daba 95,7% del tiempo bien atribuido y 37 turnos; palabra por palabra da 98,7% y 65 turnos (Scribe: 99,0% y 79). Con Whisper sigue siendo por frase.
+
+pyannote sin `--speakers` acertó la cantidad en los 3 audios donde se probó con y sin el número (2, 5 y 2 personas), y el resultado fue el mismo. Tardó entre 12 y 14 s por minuto de audio.
 
 ### Diarización con FluidAudio (sin token)
 

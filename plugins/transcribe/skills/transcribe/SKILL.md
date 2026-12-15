@@ -72,6 +72,20 @@ Formato `clave=valor`, una por línea. Si el archivo no existe o falta una clave
 | Calidad del texto | se degrada con ruido: inventa palabras y entra en bucles (desde el minuto 11 repitió una pregunta sin parar) | limpia, puntuada |
 | Corte de turnos | mete dos voces en el mismo turno | correcto |
 
+Medido el 2026-12-14 sobre 5 tramos (37 min: una conversación informal en español, un podcast y un panel con partes en spanglish), Parakeet Ultra + pyannote contra Scribe:
+
+| | Local (Parakeet + pyannote) | Scribe v2 |
+|---|---|---|
+| Tiempo total con hablantes | 8 min 12 s (solo texto: 32 s) | 2 min 14 s |
+| Palabras mal contra subtítulos humanos (podcast, 10 min) | 4,7% | 5,5% |
+| Lo mismo, sin contar muletillas, tildes ni cifras | 3,2% | 2,1% |
+| Tiempo atribuido a la persona correcta (podcast) | 98,7% | 99,0% |
+| Voto a ciegas de una persona en los 13 tramos con más diferencia de la conversación informal | 2 | 10 (1 empate) |
+
+Scribe gana en conversación informal. En audio claro las palabras quedan casi empatadas.
+
+**Scribe puede juntar a dos personas en una etiqueta cuando hay muchas voces**: en las preguntas del público de un panel (7 hablantes) unió a dos mujeres que pyannote separó. Con 5 o más voces, revisar si una etiqueta cambia de identidad (otro nombre, otro oficio) antes de ponerle nombre.
+
 El local es menos preciso en audio con ruido. Revisar la señal de bucle (paso B.4) antes de entregar.
 
 ## Cuándo NO usar este skill
@@ -206,13 +220,13 @@ Archivos de más de 40 MB: el script extrae audio mono 16 kHz antes de subir. Pa
 
 Gratis, offline, el audio nunca sale de la máquina. Texto con Parakeet Ultra (`fluidaudiocli`), hablantes con pyannote, y Whisper (mlx_whisper) de respaldo.
 
-**El camino local requiere instalación previa**: `fluidaudiocli` (Parakeet, se compila una vez), pyannote con token de Hugging Face para hablantes y, de respaldo, mlx_whisper. Si `command -v fluidaudiocli` no encuentra nada, decirle al usuario que no está instalado y ofrecer instalarlo (los pasos de B.6 en `local.md`); mientras tanto usar Whisper (`uv tool install mlx-whisper --python 3.12`). No instalar sin que lo pida.
+**El camino local requiere instalación previa**: `fluidaudiocli` (Parakeet, se compila una vez), pyannote con token de Hugging Face para hablantes y, de respaldo, mlx_whisper. Si `command -v fluidaudiocli` no encuentra nada, decirle al usuario que no está instalado y ofrecer instalarlo (los pasos de B.6 en `local.md`); mientras tanto, si el audio está en un solo idioma, usar Whisper (`uv tool install mlx-whisper --python 3.12`). No instalar sin que lo pida.
 
 Respaldos, siempre avisando en una línea qué se cambió y por qué:
 
-- Sin `fluidaudiocli`, o `transcripcion_local=whisper`, o un idioma que Parakeet no cubre (25 idiomas europeos, español e inglés incluidos), o un resultado que sale mal → Whisper turbo.
+- Sin `fluidaudiocli`, o `transcripcion_local=whisper`, o un idioma que Parakeet no cubre (25 idiomas europeos, español e inglés incluidos), o un resultado que sale mal → Whisper turbo, solo si el audio está en un único idioma.
 - Sin token de Hugging Face, o `hablantes_local=fluidaudio` → `diarize.py --engine fluidaudio` (no pide token, menos preciso).
-- Spanglish: Parakeet, pero sin medir todavía (ver B.6); si el resultado parece flojo, probar Whisper sin `--language`.
+- Spanglish: Parakeet. **No usar Whisper para audio que mezcla idiomas**: traduce un idioma al otro y se salta frases (medido, ver B.6). Si Parakeet sale flojo, decirlo y parar.
 
 **Antes de correr nada, leer `local.md` completo** (mismo folder): instalación, elección de idioma, comando, diarización con pyannote, Parakeet Ultra (B.6) y los errores ya diagnosticados.
 

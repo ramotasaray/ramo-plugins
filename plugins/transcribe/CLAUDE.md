@@ -7,7 +7,7 @@ Skill `/transcribe`: audio o video a texto con hablantes. Camino local por defec
 Desde la raíz del repo:
 
 ```bash
-python3 -m py_compile plugins/transcribe/skills/transcribe/diarize.py plugins/transcribe/skills/transcribe/scribe.py && ./verificar.sh
+python3 -m py_compile plugins/transcribe/skills/transcribe/diarize.py plugins/transcribe/skills/transcribe/scribe.py && python3 plugins/transcribe/test_diarize.py && ./verificar.sh
 ```
 
 Con `fluidaudiocli` instalado, prueba real: `fluidaudiocli transcribe AUDIO.wav --model-version ultra --output-json out.json` y después `diarize.py --transcript-json out.json --engine fluidaudio`.
